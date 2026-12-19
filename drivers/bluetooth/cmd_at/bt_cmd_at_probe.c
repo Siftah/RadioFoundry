@@ -111,7 +111,7 @@ static bt_do_t tick(bt_session_t *s, bt_t *b, bool on, bool stored, uint32_t now
 	}
 }
 
-static uint8_t request(bt_t *b, char *out)
+static uint8_t request(bt_t *b, char *out, bool audio_only)
 {
 	(void)b;
 	(void)out;

@@ -337,11 +337,11 @@ static bt_do_t tick(bt_session_t *s, bt_t *b, bool on, bool stored, uint32_t now
 	return idle;
 }
 
-static uint8_t request(bt_t *b, char *out)
+static uint8_t request(bt_t *b, char *out, bool audio_only)
 {
 	char hex[13];
 	uint8_t k;
-	uint8_t what = (uint8_t)(want & -want);	// the lowest asked
+	uint8_t what = audio_only ? 0u : (uint8_t)(want & -want);	// the lowest asked
 	want &= (uint8_t)~what;
 	switch (what) {
 	case ET25_DO_DISC:
