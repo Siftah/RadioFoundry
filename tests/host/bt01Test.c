@@ -94,7 +94,7 @@ static void test_session(void)
 	v_frame(&m, 1, 0, 1);
 	CHECK(m.linked && m.checked && m.ptt && is_ack(&m, 0x56, 0));	// linked before the radio started; no TX yet
 	CHECK(next(&m, 1000) == 3 && out[0] == 0x5B && out[1] == 0);	// linked again: the speaker as it is now first
-	CHECK(next(&m, 1000 + BT01_PUSH_GAP_MS) == 16 && out[0] == 0x5A);	// then the PTT change: status
+	CHECK(next(&m, 1000 + BT01_PUSH_GAP_MS) == 16 && out[0] == 0x5A && out[5] == 0);	// then the PTT change: status, TX leaves the receive speaker closed
 	uint8_t a5a[3] = { 0x03, 0x5A, 0x00 };
 	pl(&m, a5a, 3);
 	v_frame(&m, 0, 0, 0);
@@ -227,9 +227,15 @@ static void test_blocks(void)
 	CHECK(memcmp(out + 1 + 7, "\x03\x10\x12\x76", 4) == 0 && out[1 + 11] == 0);
 	CHECK(memcmp(out + 1 + 12, "\x00\x00\x02\x01", 4) == 0);
 	CHECK(next(&m, 1000 + BT01_PUSH_GAP_MS - 1) == 0);
-	CHECK(next(&m, 1000 + BT01_PUSH_GAP_MS) == 16 && out[0] == 0x5A);
+	CHECK(next(&m, 1000 + BT01_PUSH_GAP_MS) == 16 && out[0] == 0x5A && out[5] == 0x02);
 	CHECK(next(&m, 1000 + 2 * BT01_PUSH_GAP_MS - 1) == 0);
-	CHECK(next(&m, 1000 + 2 * BT01_PUSH_GAP_MS) == 16 && out[0] == 0x5A);	// once more: a lost one leaves the TX lamp on
+	CHECK(next(&m, 1000 + 2 * BT01_PUSH_GAP_MS) == 16 && out[0] == 0x5A && out[5] == 0x02);
+	was = view;
+	view.call = HAL_BT_MIC_IDLE;
+	bt01_changed(&m, bt01_diff(&was, &view));
+	CHECK(next(&m, 2000) == 18 && out[0] == 0x5E);
+	CHECK(next(&m, 2000 + BT01_PUSH_GAP_MS) == 16 && out[0] == 0x5A && out[5] == 0);
+	CHECK(next(&m, 2000 + 2 * BT01_PUSH_GAP_MS) == 16 && out[0] == 0x5A && out[5] == 0);
 	CHECK(next(&m, 5000) == 0);
 	// a request comes ahead of the gap, and any payload restarts the gap
 	bt01_changed(&m, 0);

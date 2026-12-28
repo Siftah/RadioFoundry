@@ -589,6 +589,8 @@ static inline uint16_t bt01_next(bt01_t *m, const hal_bt_mic_view_t *v, const ch
 			out[0] = BT01_ID_STATUS;
 			memset(out + 1, 0, 14);
 			out[3] = v->call == HAL_BT_MIC_TX ? 1u : 0u;
+			// A stock BT01 opens its speaker when the selected receiver is playing.
+			out[5] = v->call == HAL_BT_MIC_RX ? 0x02u : 0u;
 			n = 15;
 			if (m->again) {
 				m->again = false;

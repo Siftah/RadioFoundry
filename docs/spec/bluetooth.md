@@ -316,6 +316,7 @@ of the bytes before it, counted in NNN; the microphone's have none.
 | 0x56 | Microphone | `56 b1 b2 b3 b4` + 18 bytes. b1 PTT level (nonzero held), b2 key code in the radio's key numbering, b3 key state (1 pressed, 2 held, 0 released) | `03 56 <1 PTT taken, else 0> 00` + sum |
 | 0x61 | Microphone | Keep-alive | `03 61 00 00` + sum |
 | 0x03 | Either | Acknowledgment of the other side's payload | nothing |
+| 0x5A | Radio | Byte 5 (counting the ID as byte 0) is `0x02` while the selected receiver plays and zero when idle or transmitting. Stock BT01 firmware uses this bit to open its speaker ([bench report](https://github.com/RadioFoundry/RadioFoundry/pull/1805#issuecomment-7900159596)). | |
 | other | Microphone | Settings, actions, screen state | `03 <id> 00 00` + sum, no effect yet |
 | 0x62 | Radio | `62` + sum: the link ended | |
 
