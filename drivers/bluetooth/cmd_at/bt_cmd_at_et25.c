@@ -44,6 +44,15 @@ static bool past(uint32_t now, uint32_t at, int32_t ms)
 	return (int32_t)(now - at) >= ms;
 }
 
+static void reset_requests(void)
+{
+	disc_sent = conn_sent = conn_again = false;
+	memset(classic, 0, sizeof(classic));
+	memset(conn_addr, 0, sizeof(conn_addr));
+	classic_ms = 0;
+	want = 0;
+}
+
 static void end_peer(bt_t *b)
 {
 	bt_release(b);
@@ -64,10 +73,9 @@ static int8_t init(bt_session_t *s, bt_t *b, bool fitted, bool on, uint8_t steps
 	(void)b;
 	(void)on;
 	(void)steps;
-	fault = closing = disc_sent = probed = conn_sent = conn_again = false;
-	memset(classic, 0, sizeof(classic));
+	fault = closing = probed = false;
 	looks = 0;
-	want = 0;
+	reset_requests();
 	bt_session_go(s, fitted ? BT_S_CUT : BT_S_ABSENT, 0, now);
 	return 0;
 }
@@ -264,13 +272,14 @@ static bt_do_t tick(bt_session_t *s, bt_t *b, bool on, bool stored, uint32_t now
 		}
 		end_peer(b);
 		bt_session_go(s, BT_S_OFF, 0, now);
-		fault = closing = disc_sent = false;
-		want = 0;
+		fault = closing = false;
+		reset_requests();
 		return off;
 	}
 	switch (s->state) {
 	case BT_S_OFF:
 	case BT_S_CUT:
+		reset_requests();	// no connection can carry over into a new module boot
 		b->present = false;
 		b->module_ver[0] = '\0';
 		b->n = 0;
@@ -300,10 +309,12 @@ static bt_do_t tick(bt_session_t *s, bt_t *b, bool on, bool stored, uint32_t now
 				return off;
 			}
 			bt_session_go(s, BT_S_SETUP, 0, now);
-		} else if (s->state == BT_S_SETUP && s->mark != b->replies && b->reply == BT_R_OK) {
-			bt_session_go(s, BT_S_ON, 0, now);
-		} else if (s->state == BT_S_SETUP && now - s->t >= ET25_REPLY_MS) {
-			bt_session_go(s, BT_S_ON, 0, now);	// it answered AT+VER?: a scan still under way says nothing yet
+		} else if (s->state == BT_S_SETUP) {
+			// The version probe already found the module. A busy or rejected scan doesn't undo that.
+			if ((s->mark != b->replies && (b->reply == BT_R_OK || b->reply == BT_R_ERR)) ||
+			    now - s->t >= ET25_REPLY_MS) {
+				bt_session_go(s, BT_S_ON, 0, now);
+			}
 		} else if ((s->mark != b->replies && b->reply == BT_R_ERR) || now - s->t >= ET25_REPLY_MS) {
 			probed = true;
 			end_peer(b);

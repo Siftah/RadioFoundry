@@ -90,28 +90,27 @@ static uint8_t poll(uint32_t t)
 	return bt_dev_poll(now);
 }
 
-// The module's answer to the set-up's scan: OK, the devices it found (no OK), or nothing yet
-enum { SETUP_OK, SETUP_FOUND, SETUP_SILENT };
+// The module can acknowledge the scan, return devices, reject it, or stay silent.
+enum { SETUP_OK, SETUP_FOUND, SETUP_REJECTED, SETUP_SILENT };
 
-static void start_with(int answer)
+static void start_session(uint32_t t, int answer)
 {
-	base += 10000u;
-	now = base;
-	bt_dev_init();
-	assert(poll(3000) == 0 && powered);
-	assert(poll(3500) == 0);
-	assert(poll(3501) == 0);
+	assert(poll(t) == 0 && powered);
+	assert(poll(t + 500u) == 0);
+	assert(poll(t + 501u) == 0);
 	assert(sent_n == strlen("AT+VER?\r\n") && sent_is("AT+VER?\r\n"));
 	text("+VER:ET25_BFDZ_V1004\r\n");
-	assert(poll(3502) == 0);
-	assert(poll(3503) == 0);
+	assert(poll(t + 502u) == 0);
+	assert(poll(t + 503u) == 0);
 	assert(sent_n == strlen("AT+SCAN=1\r\n") && sent_is("AT+SCAN=1\r\n"));
 	if (answer == SETUP_OK) {
 		text("OK\r\n");
 	} else if (answer == SETUP_FOUND) {
 		text("+SCAN:DD13B2101B00,200404,-68,ELET_AGHF13DD\r\n");
+	} else if (answer == SETUP_REJECTED) {
+		text("+ERR:3\r\n");
 	}
-	assert(poll(answer == SETUP_SILENT ? 4300u : 3504u) == 0);
+	assert(poll(t + (answer == SETUP_SILENT ? 1300u : 504u)) == 0);
 	hal_bt_status_t st;
 	bt_dev_hal.status(&st);
 	assert(st.state == HAL_BT_ON && powered);
@@ -120,6 +119,14 @@ static void start_with(int answer)
 	text("+CONN:000000000000,AG\r\n+CONN:000000000000,PTTKEYDEVICE\r\n");
 	text("+CONN:000000000000,HOSTDEVICE\r\n+CONN:000000000000,SPP\r\n");
 	sent_n = 0;
+}
+
+static void start_with(int answer)
+{
+	base += 10000u;
+	now = base;
+	bt_dev_init();
+	start_session(3000u, answer);
 }
 
 static void start(void)
@@ -322,6 +329,25 @@ int main(void)
 	sent_n = 0;
 	text("+ERR:2\r\n");
 	assert(poll(3508) == 0 && sent_n == 0 && powered);	// once only
+
+	// A power cycle forgets the old hands-free link and grants the next link its own retry.
+	text("+CONN:DD13B2101B00,AG\r\n");
+	const hal_bt_config_t disabled = { .on = false }, enabled = { .on = true };
+	bt_dev_hal.config(&disabled);
+	assert(poll(4500) == 0 && !powered);
+	bt_dev_hal.config(&enabled);
+	start_session(5000, SETUP_OK);
+	assert(poll(16000) == 0 && sent_n == 0);
+	text("+CONN:DD13B2101B00,AG\r\n");
+	assert(poll(25999) == 0 && sent_n == 0);
+	assert(poll(26000) == 0 && sent_is("AT+DISC=000000000000\r\n"));
+	text("OK\r\n+DISC:DD13B2101B00,AG\r\n");
+	assert(poll(26001) == 0 && sent_is("AT+CONN=DD13B2101B00\r\n"));
+
+	// A failed startup scan does not prevent the detected module from taking a connection.
+	start_with(SETUP_REJECTED);
+	assert(bt_dev_hal.connect(&again));
+	assert(poll(3505) == 0 && sent_is("AT+CONN=DD13B2101B00\r\n"));
 
 	// The core calls a paired mic twice: the second call, while its SPP link follows the hands-free one, isn't sent
 	start();
