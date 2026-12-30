@@ -10,10 +10,8 @@ static uint8_t sample;
 static unsigned bytes, errors;
 static hrc_link_uart_stats_t stats;
 
-static bool test_pin_read(uint8_t pin) { (void)pin; return false; }
 #undef IO_DIPLEX0
 #define IO_DIPLEX0 diplex0
-#define hrc_pin_read test_pin_read
 #include "../bt_dm36.c"
 
 const bt_cmdset_t bt_cmdset_at_probe = { 0 };
