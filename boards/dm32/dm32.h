@@ -51,9 +51,9 @@ void dm32_lcdbus_unlock(void);
 void dm32_bcast_audio(bool on);	// the broadcast receiver's audio path (CONFIG_BCAST_FM)
 // Who keeps the speaker amplifier on: 0x01 receive audio, 0x02 speaker PCM, 0x04 the broadcast receiver, 0x40 the
 // TX tone's sidetone (radio_dm32.c amp())
-uint8_t dm32_amp_users(void);
-bool dm32_receive_audio(void);	// a reception can play over Bluetooth with the local volume at zero
-void dm32_amp_cut(bool cut);	// a Bluetooth device plays the audio instead of the local speaker
+uint8_t board_amp_users(void);
+bool board_receive_audio(void);	// a reception can play over Bluetooth with the local volume at zero
+void board_amp_cut(bool cut);	// a Bluetooth device plays the audio instead of the local speaker
 #if CONFIG_AIR
 extern const hal_baseband_t dm32_copy;	// radio_dm32.c: the receive copy with its measured inverse (board.baseband)
 #endif

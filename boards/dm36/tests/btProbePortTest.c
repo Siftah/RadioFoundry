@@ -20,6 +20,7 @@ const bt_cmdset_t bt_cmdset_at_probe = { 0 };
 
 uint32_t hal_millis(void) { return 0; }
 bool board_radio_is_transmitting(void) { return false; }
+uint8_t board_amp_users(void) { return 0; }
 void bt_dev_task_lock(void) {}
 void bt_dev_task_unlock(void) {}
 void bt_dev_error(void) { errors++; }

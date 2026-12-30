@@ -1079,12 +1079,12 @@ static void amp_cut_set(bool cut)
 	hrc_irq_restore(s);
 }
 
-bool dm32_receive_audio(void)
+bool board_receive_audio(void)
 {
 	return rx_audio || (amp_users & AMP_BCAST) != 0u;
 }
 
-void dm32_amp_cut(bool cut)
+void board_amp_cut(bool cut)
 {
 	uint32_t s = hrc_irq_save();
 	amp_cut_want = cut;
@@ -1099,7 +1099,7 @@ void dm32_amp_cut(bool cut)
 }
 #endif
 
-uint8_t dm32_amp_users(void)
+uint8_t board_amp_users(void)
 {
 	return amp_users;
 }

@@ -239,10 +239,10 @@ static void test_bluetooth_receive_volume(void)
 {
 	volume(0);
 	audio(true);
-	assert(dm32_receive_audio() && !amplifier);
+	assert(board_receive_audio() && !amplifier);
 	assert(fm_volume == board_volume_fm(0, false));
 
-	dm32_amp_cut(true);
+	board_amp_cut(true);
 	bt_speaker_apply();
 	assert(fm_volume == board_volume_fm(RADIO_VOLUME_MAX, false));
 	assert(modem.dac_gain == RADIO_VOLUME_MAX);
@@ -253,13 +253,13 @@ static void test_bluetooth_receive_volume(void)
 	assert(fm_volume == board_volume_fm(RADIO_VOLUME_MAX / 4u, true));
 	aprs_listen_route(false);
 
-	dm32_amp_cut(false);
+	board_amp_cut(false);
 	assert(!amplifier);	// keep it off until the knob's gain is restored
 	bt_speaker_apply();
 	assert(amplifier && fm_volume == board_volume_fm(RADIO_VOLUME_MAX / 4u, false));
 	assert(modem.dac_gain == RADIO_VOLUME_MAX / 4u);
 	audio(false);
-	assert(!dm32_receive_audio() && !amplifier);
+	assert(!board_receive_audio() && !amplifier);
 }
 
 int main(void)

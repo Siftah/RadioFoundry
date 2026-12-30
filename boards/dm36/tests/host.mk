@@ -15,7 +15,7 @@ run-boards:: preflashTest
 
 TESTS += btProbePortTest
 btProbePortTest: $(HERE)btProbePortTest.c $(HERE)../bt_dm36.c $(HERE)../pins.h $(HERE)../../dm32/dm32.h $(ROOT)/platform/hrc7000/platform.h
-	$(CC) $(CFLAGS) -DCONFIG_BT=1 -DCONFIG_BT01=0 -I$(dir $<).. -I$(ROOT)/boards/dm32 -I$(ROOT)/hal \
+	$(CC) $(CFLAGS) -DCONFIG_BT=1 -DCONFIG_BT01=0 -DCONFIG_BT_AUDIO=0 -I$(dir $<).. -I$(ROOT)/boards/dm32 -I$(ROOT)/hal \
 		-I$(ROOT)/drivers -I$(ROOT)/platform/hrc7000 -o $@ $<
 run-boards:: btProbePortTest
 	./btProbePortTest

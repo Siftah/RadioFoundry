@@ -10,8 +10,8 @@
 bool dm32_view_line(uint8_t i, char *buf, uint8_t len)
 {
 	switch (i) {
-	case 0:		// who keeps the speaker amplifier on (dm32_amp_users): 0 while nothing plays
-		dl_fmt(buf, len, "amp_users=0x%02x", (unsigned)dm32_amp_users());
+	case 0:		// who keeps the speaker amplifier on (board_amp_users): 0 while nothing plays
+		dl_fmt(buf, len, "amp_users=0x%02x", (unsigned)board_amp_users());
 		return true;
 	case 1: {	// the FD6818's receive gain word in force (0x13, hardware-dm32.md 8.4), read from the chip
 		uint32_t v = 0;

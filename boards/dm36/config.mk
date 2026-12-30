@@ -8,6 +8,7 @@ BOARD_DEFAULT_OFF += BT01 # the framed control session is opt-in
 CONFIG_BT01 ?= n
 # Hands-free audio with the control link: only its command set opens the audio link
 CONFIG_BT_AUDIO ?= $(CONFIG_BT01)
+BOARD_NOT_WRITTEN := $(filter-out BT_AUDIO,$(BOARD_NOT_WRITTEN))
 BOARD_DEFAULT_OFF += BT_AUDIO # opt-in with it
 CONFIG_VIBRATE ?= n
 BOARD_NOT_WRITTEN += VIBRATE # the motor is held off at boot

@@ -54,7 +54,7 @@ The probe-only build does not pair devices.
 
 Build with `CONFIG_BT=y CONFIG_BT01=y` to add direct display, channel, zone, key, and PTT control with the
 matching RadioFoundry BT01 **Control** firmware. The radio initiates the connection using the
-[ET25 control protocol](bluetooth.md#13-et25-control-link). PTT uses the radio's own microphone. The ET25 module
+[ET25 control protocol](bluetooth.md#13-et25-control-link). The ET25 module
 firmware stays in place.
 
 ### 6.2 Bluetooth voice

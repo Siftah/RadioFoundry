@@ -1189,7 +1189,8 @@ An optional diagnostic build can report the Bluetooth module version over the pr
 See [Module power](../spec/hardware-dm36.md#6-module-power) for the diagnostic.
 An optional BT01 build pairs directly with a microphone running the matching RadioFoundry BT01 **Control**
 firmware. Select **Settings > Connections > Bluetooth > Pair a device**. The microphone can display the
-channel and zone and operate the radio's keys and PTT. Speak into the radio's own microphone when transmitting.
+channel and zone and operate the radio's keys and PTT. PTT on the BT01 transmits from its microphone, and PTT on
+the radio from the radio's own. For a BT01 volume that doesn't depend on the radio's knob, turn off **Radio speaker too**.
 
 This port is in bring-up. The board reference gives the flash layout, how to identify the running build, and the checks that still need the handset. [DM-36 board reference](../spec/hardware-dm36.md)
 
