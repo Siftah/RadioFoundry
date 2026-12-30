@@ -5,6 +5,7 @@
 #if CONFIG_BT && CONFIG_BT01
 #include <string.h>
 #include "bt_spkmic.h"
+#include "bt_dev.h"
 #include "accessory/bt01.h"
 #include "hal_time.h"
 
@@ -80,6 +81,11 @@ uint8_t bt_spkmic_setting(uint8_t *value)
 		bt01_changed(&mic, BT01_P_CHANNEL);	// no change to come: the microphone still waits for the record
 	mic.acts = 0;
 	return what;
+}
+
+void bt_spkmic_audio(uint8_t route)
+{
+	bt01_speaker(&mic, route == BT_ROUTE_RX);
 }
 
 void bt_spkmic_zone(uint8_t index, const char *name, uint8_t size)

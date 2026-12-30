@@ -42,7 +42,7 @@
 
 enum {
 	BT01_ID_OPEN = 0x01, BT01_ID_ACK = 0x03, BT01_ID_BLOCK = 0x04, BT01_ID_SET = 0x08, BT01_ID_CHSET = 0x2F,
-	BT01_ID_KEYS = 0x56, BT01_ID_ACTION = 0x57, BT01_ID_STATUS = 0x5A, BT01_ID_SCREEN = 0x5C,
+	BT01_ID_KEYS = 0x56, BT01_ID_ACTION = 0x57, BT01_ID_STATUS = 0x5A, BT01_ID_SPK = 0x5B, BT01_ID_SCREEN = 0x5C,
 	BT01_ID_CALL = 0x5E, BT01_ID_LEAVE = 0x62, BT01_ID_CHECK_END = 0x64,
 };
 
@@ -53,6 +53,7 @@ enum {
 #define BT01_P_LEAVE	0x08u
 #define BT01_P_ZONE	0x10u	// blocks 0x29 and 0x26 (pages 0-2): the zone's name and channels
 #define BT01_P_CHANNEL	0x20u	// blocks 0x2C and 0x50: the channel record and its place in the zone
+#define BT01_P_SPK	0x40u	// 5B: the microphone's speaker amplifier on or off (bt01_t.spk), ahead of the others
 
 // What a request asks of the radio, for the core (bt01_t.act): the microphone's own menu changed a setting, or ran an
 // action. Keys and PTT come through bt01_t.key and .ptt
@@ -71,6 +72,7 @@ typedef struct {
 	bool ptt : 1;			// PTT held (V b1)
 	uint8_t step : 2;		// the next block of a zone or channel push
 	bool again : 1;			// the status push goes once more (a lost one leaves its TX lamp on)
+	bool spk : 1;			// received audio goes to it over the module's voice link: its speaker amplifier on
 	uint8_t key;			// the key code held, 0 none; one byte, read without the lock
 	uint8_t ack_id, ack_arg;
 	uint8_t block;			// a settings block asked for (id 4), BT01_NO_BLOCK none
@@ -129,7 +131,8 @@ static inline void bt01_release(bt01_t *m)
 	m->key = 0;
 }
 
-// The link went down (timed out or left): nothing owed any more
+// The link went down (timed out or left): nothing owed any more. The speaker's state (spk) stays what the radio's
+// audio is: a link back gets it again (bt01_relinked), so a reception that ended meanwhile doesn't stay on the mic
 static inline void bt01_down(bt01_t *m)
 {
 	m->linked = false;
@@ -140,6 +143,13 @@ static inline void bt01_down(bt01_t *m)
 	m->due = 0;
 	m->again = false;
 	bt01_release(m);
+}
+
+// Linked again: the speaker and the status as they are now, ahead of anything the microphone asks
+static inline void bt01_relinked(bt01_t *m)
+{
+	m->linked = true;
+	m->due |= (uint8_t)(BT01_P_SPK | BT01_P_STATUS);
 }
 
 static inline void bt01_take_act(bt01_t *m, uint8_t id, const uint8_t *p, uint16_t kept)
@@ -177,12 +187,14 @@ static inline void bt01_payload(bt01_t *m, const uint8_t *p, uint16_t kept, uint
 	uint8_t id = p[0];
 	if (id != BT01_ID_OPEN && !m->linked) {
 		bt01_down(m);
-		m->linked = true;	// a microphone already linked before the radio started (or timed out) goes on as it was
+		bt01_relinked(m);	// a microphone already linked before the radio started (or timed out) goes on as it was
 		m->checked = true;	// over Bluetooth it is silent when idle: a timeout is no new start-up
 	}
 	if (id == BT01_ID_OPEN) {
 		bt01_down(m);
-		m->linked = true;
+		m->linked = true;	// a start-up: the microphone starts quiet and reads everything
+		if (m->spk)
+			m->due |= BT01_P_SPK;	// but a reception under way is heard at once
 		bt01_answer(m, BT01_ID_OPEN, 0);
 	} else if (id == BT01_ID_ACK) {
 		// an answer to one of the radio's pushes: nothing to do
@@ -274,6 +286,18 @@ static inline bool bt01_tick(bt01_t *m, uint32_t now)
 		return true;
 	}
 	return false;
+}
+
+// The module's voice link carries received audio to it (on) or no longer (off): its speaker amplifier follows (5B 01,
+// 5B 00), which a stock radio sends with the module's AT+SPKEN
+static inline void bt01_speaker(bt01_t *m, bool on)
+{
+	if (m->spk != on) {
+		m->spk = on;
+		if (m->linked) {
+			m->due |= BT01_P_SPK;
+		}
+	}
 }
 
 // The link ends on the radio's side (Bluetooth or the microphone turned off): tell the microphone
@@ -527,6 +551,11 @@ static inline uint16_t bt01_next(bt01_t *m, const hal_bt_mic_view_t *v, const ch
 		page = m->page;
 		arg = m->arg;
 		m->block = BT01_NO_BLOCK;
+	} else if (m->linked && (m->due & BT01_P_SPK) != 0u) {
+		m->due = (uint8_t)(m->due & ~BT01_P_SPK);
+		out[0] = BT01_ID_SPK;
+		out[1] = m->spk ? 1u : 0u;
+		n = 2;
 	} else if ((m->due & BT01_P_LEAVE) != 0u) {
 		m->due = 0;
 		out[0] = BT01_ID_LEAVE;

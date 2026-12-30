@@ -36,5 +36,7 @@ uint8_t bt_spkmic_key(void);
 void bt_spkmic_view(const hal_bt_mic_view_t *v);
 uint8_t bt_spkmic_setting(uint8_t *value);
 void bt_spkmic_zone(uint8_t index, const char *name, uint8_t size);
+// The hands-free path changed (bt_dev.h BT_ROUTE_*): received audio to the microphone or not
+void bt_spkmic_audio(uint8_t route);
 
 #endif

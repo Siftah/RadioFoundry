@@ -93,7 +93,8 @@ static void test_session(void)
 	CHECK(next(&m, 0) == 0);
 	v_frame(&m, 1, 0, 1);
 	CHECK(m.linked && m.checked && m.ptt && is_ack(&m, 0x56, 0));	// linked before the radio started; no TX yet
-	CHECK(next(&m, 1000) == 16 && out[0] == 0x5A);	// the PTT change: status
+	CHECK(next(&m, 1000) == 3 && out[0] == 0x5B && out[1] == 0);	// linked again: the speaker as it is now first
+	CHECK(next(&m, 1000 + BT01_PUSH_GAP_MS) == 16 && out[0] == 0x5A);	// then the PTT change: status
 	uint8_t a5a[3] = { 0x03, 0x5A, 0x00 };
 	pl(&m, a5a, 3);
 	v_frame(&m, 0, 0, 0);
@@ -443,6 +444,37 @@ static void test_cable(void)
 	CHECK(bt01_cable_head(h, 172) == 15 && memcmp(h, "+ADATA:00,172\r\n", 15) == 0);
 }
 
+// Received audio to the microphone: its speaker amplifier on (5B 01) ahead of other pushes, off after (5B 00)
+static void test_speaker(void)
+{
+	bt01_t m;
+	bt01_init(&m);
+	set_view();
+	bt01_speaker(&m, true);			// not linked: nothing
+	CHECK(next(&m, 0) == 0);
+	pl(&m, open_pl, sizeof(open_pl));
+	pl(&m, check_end, sizeof(check_end));
+	m.ack_due = false;
+	bt01_changed(&m, BT01_P_ZONE);
+	bt01_speaker(&m, true);
+	CHECK(next(&m, 5000) == 3 && out[0] == 0x5B && out[1] == 1);
+	bt01_speaker(&m, true);			// no change: nothing more
+	CHECK(next(&m, 5000 + BT01_PUSH_GAP_MS) != 0 && out[0] != 0x5B);
+	bt01_speaker(&m, false);
+	CHECK(next(&m, 5000 + BT01_PUSH_GAP_MS) == 3 && out[0] == 0x5B && out[1] == 0);
+	// a reception longer than the link's timeout (the mic sent nothing meanwhile) that ends before the mic is heard
+	// again: the end goes out on the link back, else the mic's RX lamp and speaker stay on
+	bt01_speaker(&m, true);
+	CHECK(next(&m, 6000) == 3 && out[0] == 0x5B && out[1] == 1);
+	bt01_down(&m);
+	bt01_speaker(&m, false);			// not linked: owed
+	CHECK(next(&m, 7000) == 0);
+	const uint8_t ka = 0x61;
+	pl(&m, &ka, 1);
+	CHECK(is_ack(&m, 0x61, 0));
+	CHECK(next(&m, 8000) == 3 && out[0] == 0x5B && out[1] == 0);
+}
+
 int main(void)
 {
 	test_session();
@@ -450,6 +482,7 @@ int main(void)
 	test_zone_list();
 	test_timeout();
 	test_cable();
+	test_speaker();
 	if (failures) {
 		printf("# bt01Test FAILED (%d)\n", failures);
 		return 1;

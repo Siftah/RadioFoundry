@@ -352,8 +352,15 @@ static void audio_tick(uint32_t now, bool on)
 		// The module opens its audio link itself: the path follows that link, not the radio's audio
 		path = !bt.audio || !(mic || spk) ? BT_ROUTE_NONE : radio == BT_RADIO_TX ? BT_ROUTE_TX : BT_ROUTE_RX;
 	}
-	if (path != routed && port->route != NULL) {
-		port->route(path, cfg.local_speaker);
+	if (path != routed) {
+		if (port->route != NULL) {
+			port->route(path, cfg.local_speaker);
+		}
+#if BT_SPKMIC
+		lock();
+		bt_spkmic_audio(path);	// a speaker microphone's own speaker follows
+		unlock();
+#endif
 	}
 	routed = path;
 }
