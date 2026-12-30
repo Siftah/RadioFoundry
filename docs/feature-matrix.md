@@ -94,7 +94,7 @@ is `tools/bringup.py list --radio <id>`.
 | `bt_probe` | off | ✕ | ✕ | off | ✕ | ✕ | off | off | not recorded | ✕ | off |
 | `bt_audio` | not written | ✕ | ✕ | not written | ✕ | ✕ | not written | off | not written | ✕ | not written |
 | `bt_hostlink` | not written | ✕ | ✕ | not written | ✕ | ✕ | not written | off | off | ✕ | not written |
-| `bt01` | off | ✕ | ✕ | off | ✕ | ✕ | off | off | not recorded | ✕ | not written |
+| `bt01` | off | ✕ | ✕ | off | ✕ | ✕ | off | off | not recorded | ✕ | off |
 | `gps` | pass (seed) | not recorded | ✕ | not recorded | not recorded | partial, needs re-run | not recorded | partial, needs re-run | partial, needs re-run | ✕ | ✕ |
 | `satellite_tle` | not recorded | not recorded | not recorded | not recorded | not recorded | not recorded | not recorded | not recorded | off | ✕ | not recorded |
 | `gps_icon` | not recorded | not recorded | ✕ | not recorded | not recorded | pass, needs re-run | not recorded | not recorded | pass, needs re-run | ✕ | ✕ |
@@ -296,7 +296,7 @@ clock`; ? = not known yet). No driver reads the clock yet ([radio-features.md](s
 | `BT_HOSTLINK` | … | ✕ | ✕ | … | ✕ | ✕ | … | ? | ○ | ✕ | … |
 | `FOTA` | … | … | … | … | … | … | … | … | ○ | … | … |
 | `FOTA_UNSIGNED` | … | … | … | … | … | … | … | … | ○ | … | … |
-| `BT01` | ? | ✕ | ✕ | ? | ✕ | ✕ | ? | ? | ● | ✕ | … |
+| `BT01` | ? | ✕ | ✕ | ? | ✕ | ✕ | ? | ? | ● | ✕ | ○ |
 | `GPS` | ● | ● | ✕ | ● | ● | ● | ● | ● | ● | ✕ | ✕ |
 | `STUB_ENTRY` | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● |
 | `NAND_STORAGE` | ✕ | ✕ | ✕ | ● | ✕ | ✕ | ✕ | ● | ● | ✕ | ✕ |

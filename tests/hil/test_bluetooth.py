@@ -55,6 +55,20 @@ def test_bt_probe(radio):
     radio.link.ping()
 
 
+@pytest.mark.feature("bt01", optional=True, owner="pair the RadioFoundry BT01 Control mic with the ET25 radio")
+def test_bt01_et25_connected(radio):
+    radio.ensure_awake()
+    status = radio.link.view(["bt"])
+    if not status.get("bt.module", "").startswith("ET25_BFDZ_V"):
+        skip("other_board", "this test checks the ET25 control session")
+    deadline = time.monotonic() + 15.0
+    while status.get("bt.links") != "1" and time.monotonic() < deadline:
+        time.sleep(0.25)
+        status = radio.link.view(["bt"])
+    assert status.get("bt.links") == "1", status
+    assert _bt(radio)["ptt"] == 0
+
+
 @pytest.mark.feature("bt_ptt", optional=True, owner="pair a Bluetooth hand mic with the original firmware, then press "
                      "the keys the test asks for")
 @pytest.mark.manual

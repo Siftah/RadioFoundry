@@ -27,6 +27,9 @@ void bt_spkmic_payload(const uint8_t *p, uint16_t kept, uint16_t len);
 bool bt_spkmic_tick(bool on, uint32_t now);
 // The next payload due into out (BT_SPKMIC_OUT bytes), 0 none. send_wait: the module hasn't answered the last send
 uint16_t bt_spkmic_next(bool send_wait, const char *module_ver, uint32_t now, uint8_t *out);
+// Bytes from the microphone were lost (they may have held a release): PTT and the key it holds are let go, the
+// session stays
+void bt_spkmic_release(void);
 // The key the microphone holds, in the radio's key numbering, 0 none. Any task: single byte reads, no lock
 uint8_t bt_spkmic_key(void);
 // hal_bt_t.mic_view, mic_setting and mic_zone (hal_bt.h), from the core's task

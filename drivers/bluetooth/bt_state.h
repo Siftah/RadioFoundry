@@ -66,6 +66,7 @@ typedef struct {
 	bool fob_toggle : 1;		// a PTT button press toggles fob_ptt (the user's setting), else follows it
 	bool audio : 1;			// the module's audio link is open
 	bool mic_end : 1;		// a speaker mic's payload just ended (the raw log's hex line)
+	bool mic_session : 1;		// the approved peer opened the explicit control session
 	uint8_t data_kind;		// the data link's device by its first payloads (hal_bt_kind_t), OTHER unknown
 	uint8_t data_uses;		// what the data link's named device may do (HAL_BT_USE_*, bt_allow)
 	uint8_t data_addr[6];		// the data link's device when the module named it, else all zero

@@ -223,8 +223,9 @@ typedef struct bt_cmdset {
 	// payloads go raw
 	uint8_t (*data_head)(bt_t *b, uint8_t to, uint16_t len, char *head);
 	void (*diag)(bt_diag_t *d);		// NULL: nothing more
+	void (*disable)(bt_t *b);		// discard controls immediately; the session may power down later
 } bt_cmdset_t;
 
-#define BT_DATA_HEAD		17u	// the longest payload header
+#define BT_DATA_HEAD		20u	// a 17-byte AT header plus a 3-byte stream record header
 
 #endif

@@ -42,6 +42,11 @@ __attribute__((noinline)) uint16_t bt_spkmic_next(bool send_wait, const char *mo
 	return bt01_next(&mic, &view, module_ver, &zone, now, out);
 }
 
+void bt_spkmic_release(void)
+{
+	bt01_release(&mic);
+}
+
 uint8_t bt_spkmic_key(void)
 {
 	return mic.key;

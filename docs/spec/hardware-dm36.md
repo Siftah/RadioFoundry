@@ -48,7 +48,12 @@ Driving PTB16 low stops the module firmware on that handset but does not guarant
 Build with `make BOARD=dm36 CONFIG_BT=y` to try the module probe. Leave the radio idle with its squelch closed.
 Over the programming cable, use `rfoundry_debug.py view --section bt` to read `bt.present` and `bt.module`.
 The probe disables the module after a valid answer or timeout and retains the detected version until restart.
-The [shared Bluetooth stack](bluetooth.md) does not pair devices or route audio on this board yet.
+The probe-only build does not pair devices.
+
+Build with `CONFIG_BT=y CONFIG_BT01=y` to add direct display, channel, zone, key, and PTT control with the
+matching RadioFoundry BT01 **Control** firmware. The radio initiates the connection using the
+[ET25 control protocol](bluetooth.md#13-et25-control-link). PTT uses the radio's own microphone. The ET25 module
+firmware stays in place.
 
 ## 7. Display
 

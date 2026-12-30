@@ -92,6 +92,16 @@ The service (`core/bt`) runs on the housekeeping task, beside the settings' save
 paired list's changes the UI asks for as a storage job (`storage_job_post`), so the UI task never waits for a flash
 write. The UI reads the lists and the status from its own task.
 
+### 1.3 ET25 control link
+
+With `CONFIG_BT01=y`, the ET25 command set can also connect a speaker microphone over Classic Bluetooth SPP.
+The radio scans with `AT+SCAN=1` and connects with `AT+CONN=<address>`. The module delivers SPP input as
+`+ADATA:00,<length>` followed by the bytes. The radio sends with `AT+ADATA=01,<length>`. A record consists of the
+bytes `BT`, one payload-length byte, and a BT01 payload. A UART indication may split or combine records.
+The matching microphone firmware opens the session with `01` (hex) followed by the text `RFCTL COM MODE`.
+The radio must know the link's address and the device must be allowed to send PTT and keys before the radio
+processes its controls. A disconnect or a dropped frame releases any PTT or key held by the microphone.
+
 ## 2. Transports
 
 A board port gives `bt_port` (a `bt_port_t`): the command set, a gather send (`send(parts, count)`, at most 255 bytes, no copy into a frame

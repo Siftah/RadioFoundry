@@ -12,6 +12,9 @@
 #include "input/sharedptt/shared_ptt.h"
 #if CONFIG_BT && defined(PIN_BT_ENABLE)
 #include "bluetooth/bt_dev.h"
+#if CONFIG_BT01
+#include "input/anytone_mic/anytone_mic.h"
+#endif
 #endif
 
 #define DIPLEX2_DB0_DB6_GPIO	(0x7Fu << 9)	// IO_DIPLEX2 bits 9-15: DB0-DB6 as GPIOs
@@ -118,14 +121,39 @@ static void init(void)
 	hrc_irq_enable(IRQ_GPIOB, true);
 }
 
+#if CONFIG_BT && CONFIG_BT01 && defined(PIN_BT_ENABLE)
+static uint32_t bt01_key(uint8_t code)
+{
+	if (code >= ANYTONE_MIC_KEY_0 && code <= ANYTONE_MIC_KEY_1 + 8u) {
+		return 1u << (KEY_0 + code - ANYTONE_MIC_KEY_0);
+	}
+	switch (code) {
+	case ANYTONE_MIC_KEY_STAR: return 1u << KEY_STAR;
+	case ANYTONE_MIC_KEY_HASH: return 1u << KEY_HASH;
+	case ANYTONE_MIC_KEY_MENU: return 1u << KEY_GREEN;
+	case ANYTONE_MIC_KEY_EXIT: return 1u << KEY_RED;
+	case ANYTONE_MIC_KEY_UP: return 1u << KEY_UP;
+	case ANYTONE_MIC_KEY_DOWN: return 1u << KEY_DOWN;
+	case ANYTONE_MIC_KEY_PA: return 1u << KEY_SK1;
+	case ANYTONE_MIC_KEY_PB: return 1u << KEY_SK2;
+	default: return 0;
+	}
+}
+#endif
+
 // Called every 10 ms: a change is reported once two scans in a row agree
 static uint32_t scan(void)
 {
-#if CONFIG_BT && defined(PIN_BT_ENABLE)
-	(void)bt_dev_poll(hal_millis());
-#endif
 	hrc_gpio_watch_scan();
 	uint32_t raw = scan_matrix();
+#if CONFIG_BT && defined(PIN_BT_ENABLE)
+	if ((bt_dev_poll(hal_millis()) & BT_KEY_PTT) != 0u) {
+		raw |= 1u << KEY_PTT;
+	}
+#if CONFIG_BT01
+	raw |= bt01_key(bt_dev_mic_key());
+#endif
+#endif
 #ifdef PIN_SK1
 	raw |= (hrc_pin_read(PIN_SK1) ? 0u : 1u << KEY_SK1) | (hrc_pin_read(PIN_SK2) ? 0u : 1u << KEY_SK2);	// low = pressed
 #endif

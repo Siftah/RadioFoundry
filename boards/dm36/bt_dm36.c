@@ -3,7 +3,11 @@
 #include "config.h"
 #if CONFIG_BT
 #include "bluetooth/bt_dev.h"
+#if CONFIG_BT01
+#include "bluetooth/cmd_at/bt_cmd_at_et25.h"
+#else
 #include "bluetooth/cmd_at/bt_cmd_at_probe.h"
+#endif
 #include "dm32.h"
 #include "hal_time.h"
 #include "pins.h"
@@ -14,7 +18,9 @@
 #define BT_POWER_MAX_MS	2000u
 
 static bool powered;
+#if !CONFIG_BT01
 static uint32_t power_ms;
+#endif
 static hrc_link_uart_stats_t uart_stats;
 
 static bool quiet(void)
@@ -33,7 +39,9 @@ static bool supply(bool on)
 		hrc_link_uart_init(UART3_BASE, IRQ_UART3, BT_BAUD);
 		hrc_link_uart_stats(&uart_stats);
 		hrc_pin_out(PIN_BT_ENABLE, true);
+#if !CONFIG_BT01
 		power_ms = hal_millis();
+#endif
 	} else {
 		hrc_pin_out(PIN_BT_ENABLE, false);
 		hrc_irq_enable(IRQ_UART3, false);
@@ -49,6 +57,7 @@ static void service(void)
 	if (!powered) {
 		return;
 	}
+#if !CONFIG_BT01
 	// The shared session pauses while the radio is busy. The bench probe must still end.
 	if (hal_millis() - power_ms >= BT_POWER_MAX_MS) {
 		(void)supply(false);
@@ -57,6 +66,7 @@ static void service(void)
 		bt_dev_task_unlock();
 		return;
 	}
+#endif
 	// Bound the work per key scan, even if the UART keeps receiving.
 	uint8_t bytes[32];
 	hrc_link_uart_stats_t stats;
@@ -72,17 +82,20 @@ static void service(void)
 		}
 	}
 	bt_dev_task_unlock();
+#if !CONFIG_BT01
 	if (fault) {
 		(void)supply(false);
 	}
+#endif
 	uart_stats = stats;
 }
 
 static bool send(const bt_part_t *parts, uint8_t count)
 {
-	if (!powered || !quiet()) {
+	if (!powered || (!CONFIG_BT01 && !quiet())) {
 		return false;
 	}
+#if !CONFIG_BT01
 	// Drop any boot bytes still queued between the last poll and the query.
 	uint8_t stale[32];
 	bt_dev_task_lock();
@@ -90,6 +103,7 @@ static bool send(const bt_part_t *parts, uint8_t count)
 	}
 	hrc_uart_rx_clear(UART3_BASE);
 	bt_dev_task_unlock();
+#endif
 	for (uint8_t i = 0; i < count; i++) {
 		if (hrc_link_uart_write(parts[i].p, parts[i].n) != parts[i].n) {
 			(void)supply(false);
@@ -103,7 +117,11 @@ static bool send(const bt_part_t *parts, uint8_t count)
 }
 
 const bt_port_t bt_port = {
+#if CONFIG_BT01
+	.cmdset = &bt_cmd_at_et25,
+#else
 	.cmdset = &bt_cmdset_at_probe,
+#endif
 	.service = service,
 	.send = send,
 	.supply = supply,

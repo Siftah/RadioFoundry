@@ -673,6 +673,14 @@ BTDEV_FLAGS := -I$(ROOT)/hal -Wshadow -DCONFIG_BT=1 -DCONFIG_HOSTLINK=1 -DCONFIG
 btDevTest: btDevTest.c $(BTDEV) $(ROOT)/drivers/bluetooth/cmd_at/bt_cmd_at.c $(wildcard $(ROOT)/drivers/bluetooth/*.h $(ROOT)/drivers/bluetooth/cmd_at/*.h) $(ROOT)/hal/hal_bt.h
 	$(CC) $(CFLAGS) $(BTDEV_FLAGS) -o $@ btDevTest.c $(BTDEV) $(ROOT)/drivers/bluetooth/cmd_at/bt_cmd_at.c
 
+TESTS += btEt25Test
+btEt25Test: btEt25Test.c $(BTDEV) $(ROOT)/drivers/bluetooth/cmd_at/bt_cmd_at_et25.c $(wildcard $(ROOT)/drivers/bluetooth/*.h $(ROOT)/drivers/bluetooth/cmd_at/*.h) $(ROOT)/drivers/accessory/bt01_control.h
+	$(CC) $(CFLAGS) -I$(ROOT)/hal -DCONFIG_BT=1 -DCONFIG_BT01=1 -Wshadow -o $@ $(filter %.c,$^)
+run: run-bt-et25
+.PHONY: run-bt-et25
+run-bt-et25: btEt25Test
+	./btEt25Test
+
 bt01Test: bt01Test.c $(ROOT)/drivers/accessory/bt01.h $(ROOT)/hal/hal_bt.h
 	$(CC) $(CFLAGS) -I$(ROOT)/drivers -I$(ROOT)/hal -Wshadow -o $@ bt01Test.c
 

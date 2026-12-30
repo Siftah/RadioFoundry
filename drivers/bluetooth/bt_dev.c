@@ -493,7 +493,7 @@ uint8_t bt_dev_poll(uint32_t now)
 		}
 	}
 #if BT_SPKMIC
-	if (on) {
+	if (on && cfg.on) {
 		mic_send(now);
 	}
 #endif
@@ -522,7 +522,7 @@ uint8_t bt_dev_poll(uint32_t now)
 #if CONFIG_BT_HOSTLINK
 	stream_send(now);
 #endif
-	return keys;
+	return cfg.on ? keys : 0u;
 }
 
 #if BT_SPKMIC
@@ -536,7 +536,7 @@ static void hal_mic_view(const hal_bt_mic_view_t *v)
 static uint8_t hal_mic_setting(uint8_t *value)
 {
 	lock();
-	uint8_t what = bt_spkmic_setting(value);
+	uint8_t what = cfg.on ? bt_spkmic_setting(value) : HAL_BT_MIC_SET_NONE;
 	unlock();
 	return what;
 }
@@ -550,7 +550,7 @@ static void hal_mic_zone(uint8_t index, const char *name, uint8_t size)
 
 uint8_t bt_dev_mic_key(void)
 {
-	return (bt_data_uses(&bt) & HAL_BT_USE_PTT) != 0u ? bt_spkmic_key() : 0u;
+	return cfg.on && (bt_data_uses(&bt) & HAL_BT_USE_PTT) != 0u ? bt_spkmic_key() : 0u;
 }
 #endif
 
@@ -660,8 +660,13 @@ static uint8_t hal_peers(uint8_t list, uint8_t first, hal_bt_peer_t *out, uint8_
 
 static void hal_config(const hal_bt_config_t *c)
 {
+	lock();
 	cfg = *c;
 	cfg_new = true;
+	if (!c->on && started && CS->disable != NULL) {
+		CS->disable(&bt);
+	}
+	unlock();
 }
 
 static bool hal_scan(bool ptt_button)
@@ -721,6 +726,12 @@ static bool hal_allow(const uint8_t addr[6], uint8_t uses)
 	}
 	lock();
 	bool ok = bt_allow(&bt, addr, uses);
+#if BT_SPKMIC
+	if (bt.mic_session && (bt_data_uses(&bt) & HAL_BT_USE_PTT) == 0u) {
+		bt.mic_session = false;
+		bt_spkmic_init();
+	}
+#endif
 	unlock();
 	return ok;
 }
