@@ -168,7 +168,7 @@ static void test_blocks(void)
 	CHECK(next(&m, 0) == 0);		// no pushes before COM CHECK END
 	rq[1] = 0x09;
 	pl(&m, rq, 2);
-	CHECK(next(&m, 0) == 2u + 0x9Cu + 1u);
+	CHECK(next(&m, 0) == 163u && out[2 + 69] == BT01_SPK_LEVEL && out[2 + 70] == BT01_MIC_LEVEL);	// as stock
 	rq[1] = 0x03;				// only 04 sel
 	pl(&m, rq, 2);
 	CHECK(next(&m, 0) == 3 && out[0] == 0x04 && out[1] == 0x03 && out[2] == 0x07);
