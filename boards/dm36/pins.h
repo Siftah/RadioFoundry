@@ -62,6 +62,7 @@
 #define PIN_BCAST_EN             0x1Du
 #define BCAST_EN_ON_LEVEL        false
 #define PIN_BT_ENABLE           0x30 // high enabled; held low at boot
+#define PIN_BT_MIC              0x52 // PTC18, high = Bluetooth microphone to the transmitter (hardware-dm36.md 6.2)
 
 // Board hooks keep the shared implementation independent of radio identity.
 #define BOARD_IO_HEADER "io_init.h"

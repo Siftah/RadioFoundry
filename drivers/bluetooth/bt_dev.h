@@ -47,6 +47,8 @@ typedef struct {
 	// The device layer adds its lock between tasks (bt_dev_task_lock)
 	void (*lock)(void);
 	void (*unlock)(void);
+	// The radio's own PTT keeps the radio's own microphone; a linked device's PTT takes the device's
+	bool own_ptt_own_mic;
 	uint8_t steps;			// the set-up steps the module takes (the command set's), 0 all
 	// The transport takes the bytes A5 5A as a frame start anywhere (an option board): no send may hold the pair, so a
 	// chunk ends after the A5 and the 5A starts the next (bt_stream.h)

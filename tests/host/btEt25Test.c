@@ -40,7 +40,15 @@ static bool send(const bt_part_t *parts, uint8_t count)
 	return true;
 }
 
+static uint8_t radio;		// BT_RADIO_*
+static uint8_t routed;		// BT_ROUTE_*
+static uint8_t radio_audio(void) { return radio; }
+static void route(uint8_t path, bool local) { (void)local; routed = path; }
+
 const bt_port_t bt_port = {
+	.radio_audio = radio_audio,
+	.route = route,
+	.own_ptt_own_mic = true,
 	.cmdset = &bt_cmd_at_et25,
 	.supply = supply,
 	.send = send,
@@ -411,6 +419,70 @@ int main(void)
 	bytes(up, sizeof(up));
 	text("\r\n");
 	assert((poll(3530) & BT_KEY_PTT) == 0 && powered);	// the release it carried arrived whole
+
+	// Audio: the link opens 3 s after the session began and stays open; the BT01's PTT takes its microphone, the
+	// radio's own PTT the radio's. Nothing goes to the device until the module says the link is up
+	const uint8_t release[] = { BT01_ID_KEYS, 0, 0, 0, 0 };
+	start();
+	text("+CONN:DD13B2101B00,AG\r\n+CONN:DD13B2101B00,SPP\r\n");
+	payload(BT01_CONTROL_OPEN, BT01_CONTROL_OPEN_LEN);
+	assert(bt_dev_hal.allow(mic, HAL_BT_USE_PTT | HAL_BT_USE_AUDIO));
+	payload(BT01_CONTROL_OPEN, BT01_CONTROL_OPEN_LEN);
+	bool asked = false;
+	for (uint32_t t = 3510; t < 6400; t += 10) {
+		(void)poll(t);
+		text("OK\r\n");
+		assert(!sent_is("AT+AUDIO=1\r\n"));
+	}
+	for (uint32_t t = 6400; t < 7600 && !asked; t += 10) {
+		(void)poll(t);
+		asked = sent_is("AT+AUDIO=1\r\n");
+		text("OK\r\n");
+	}
+	assert(asked);
+	radio = BT_RADIO_RX;
+	(void)poll(7610);
+	assert(routed == BT_ROUTE_NONE);	// not up yet
+	text("+AUDIO:1\r\n");
+	(void)poll(7620);
+	assert(routed == BT_ROUTE_RX);
+	radio = BT_RADIO_TX;			// the radio's own PTT
+	(void)poll(7630);
+	assert(routed == BT_ROUTE_NONE);
+	radio = BT_RADIO_IDLE;
+	(void)poll(7640);
+	payload(ptt, sizeof(ptt));
+	assert((poll(7650) & BT_KEY_PTT) != 0 && routed == BT_ROUTE_NONE);
+	radio = BT_RADIO_TX;
+	(void)poll(7660);
+	assert(routed == BT_ROUTE_TX);
+	payload(release, sizeof(release));
+	assert((poll(7670) & BT_KEY_PTT) == 0 && routed == BT_ROUTE_TX);	// to the transmission's end
+	text("+AUDIO:0\r\n");
+	(void)poll(7680);
+	assert(routed == BT_ROUTE_NONE);	// the link dropped: the radio's own microphone
+	text("+AUDIO:1\r\n");
+	radio = BT_RADIO_RX;
+	(void)poll(7690);
+	assert(routed == BT_ROUTE_RX);
+	text("+DISC:DD13B2101B00,SPP\r\n");
+	(void)poll(7700);
+	assert(routed == BT_ROUTE_NONE);
+	// Bluetooth off during a reception gives the radio its speaker back
+	text("+CONN:DD13B2101B00,SPP\r\n");
+	payload(BT01_CONTROL_OPEN, BT01_CONTROL_OPEN_LEN);
+	assert(bt_dev_hal.allow(mic, HAL_BT_USE_PTT | HAL_BT_USE_AUDIO));
+	text("+AUDIO:1\r\n");
+	(void)poll(7710);
+	assert(routed == BT_ROUTE_RX);
+	const hal_bt_config_t audio_off = { .on = false };
+	bt_dev_hal.config(&audio_off);
+	(void)poll(7720);
+	(void)poll(7730);
+	assert(routed == BT_ROUTE_NONE);
+	radio = BT_RADIO_IDLE;
+	const hal_bt_config_t audio_on = { .on = true };
+	bt_dev_hal.config(&audio_on);
 
 	// Off from power-on: the module is found, then powered down, so the menu can turn Bluetooth on
 	// The core gives the stored setting after the device layer started, as on the radio

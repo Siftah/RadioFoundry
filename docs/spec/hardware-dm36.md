@@ -57,6 +57,16 @@ matching RadioFoundry BT01 **Control** firmware. The radio initiates the connect
 [ET25 control protocol](bluetooth.md#13-et25-control-link). PTT uses the radio's own microphone. The ET25 module
 firmware stays in place.
 
+### 6.2 Bluetooth voice
+
+The ET25 opens a voice link with `AT+AUDIO=1` after the speaker microphone's control session starts. When the
+Bluetooth microphone keys the transmitter and the voice link is up, PTC18 (`0x52`) goes high to select the
+module's audio. The pin stays low for the radio's own PTT. In a PA-disabled FM test, the transmitter's audio
+meter picked up BT01 speech in both windows with PTC18 high and returned to background with it low.
+
+Received audio reaches the module without a pin switch. The radio signals the BT01 to turn its speaker on during
+reception. The **Radio speaker too** setting controls whether the DM-36's speaker also plays.
+
 ## 7. Display
 
 The shared ST7789-class display driver drives the 240 × 320 panel over the i8080 bus. Verify the visible edges and backlight on the handset. [Panel reset and initialization](display-st7789.md#reset-and-initialization)

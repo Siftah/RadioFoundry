@@ -94,3 +94,11 @@ ptr voiceFrame core/dmr/dmrPrivacy.c:motorolaVoiceFrame core/dmr/dmrPrivacy.c:an
 # The SCT modem's PCM stream (sct_dmr.c pcm_start) calls the P25 voice path's block callback, on the board's task
 # (sct_dmr_pcm_run) or the modem's
 ptr pcm_cb imbeVoiceAudioBlock
+
+# The Bluetooth device layer calls the board's command set through bt_port.cmdset, which the sources don't resolve for
+# the ET25's: every such call is charged its deepest function
+file drivers/bluetooth/bt_dev.c drivers/bluetooth/cmd_at/bt_cmd_at_et25.c:init drivers/bluetooth/cmd_at/bt_cmd_at_et25.c:byte
+file drivers/bluetooth/bt_dev.c drivers/bluetooth/cmd_at/bt_cmd_at_et25.c:lost drivers/bluetooth/cmd_at/bt_cmd_at_et25.c:stall
+file drivers/bluetooth/bt_dev.c drivers/bluetooth/cmd_at/bt_cmd_at_et25.c:tick drivers/bluetooth/cmd_at/bt_cmd_at_et25.c:request
+file drivers/bluetooth/bt_dev.c drivers/bluetooth/cmd_at/bt_cmd_at_et25.c:ask drivers/bluetooth/cmd_at/bt_cmd_at_et25.c:data_ready
+file drivers/bluetooth/bt_dev.c drivers/bluetooth/cmd_at/bt_cmd_at_et25.c:data_head drivers/bluetooth/cmd_at/bt_cmd_at_et25.c:disable

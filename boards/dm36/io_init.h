@@ -13,7 +13,7 @@ static void board_io_init(void)
 	hrc_pin_out(0x38, false);
 	hrc_pin_out(0x39, true);
 	hrc_pin_out(0x3D, true);
-	hrc_pin_out(0x52, false);
+	hrc_pin_out(PIN_BT_MIC, false);
 	hrc_pin_in(0x25);
 	hrc_pin_in(0x29);
 	hrc_pin_in(0x36);

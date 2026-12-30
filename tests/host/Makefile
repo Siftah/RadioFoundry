@@ -675,7 +675,7 @@ btDevTest: btDevTest.c $(BTDEV) $(ROOT)/drivers/bluetooth/cmd_at/bt_cmd_at.c $(w
 
 TESTS += btEt25Test
 btEt25Test: btEt25Test.c $(BTDEV) $(ROOT)/drivers/bluetooth/cmd_at/bt_cmd_at_et25.c $(wildcard $(ROOT)/drivers/bluetooth/*.h $(ROOT)/drivers/bluetooth/cmd_at/*.h) $(ROOT)/drivers/accessory/bt01_control.h
-	$(CC) $(CFLAGS) -I$(ROOT)/hal -DCONFIG_BT=1 -DCONFIG_BT01=1 -Wshadow -o $@ $(filter %.c,$^)
+	$(CC) $(CFLAGS) -I$(ROOT)/hal -DCONFIG_BT=1 -DCONFIG_BT01=1 -DCONFIG_BT_AUDIO=1 -Wshadow -o $@ $(filter %.c,$^)
 run: run-bt-et25
 .PHONY: run-bt-et25
 run-bt-et25: btEt25Test

@@ -26,7 +26,7 @@ static hrc_link_uart_stats_t uart_stats;
 
 static bool quiet(void)
 {
-	return !board_radio_is_transmitting() && !hrc_pin_read(PIN_AMP_EN);
+	return !board_radio_is_transmitting() && (dm32_amp_users() == 0u);
 }
 
 static bool supply(bool on)
@@ -129,6 +129,21 @@ static bool send(const bt_part_t *parts, uint8_t count)
 	return true;
 }
 
+#if CONFIG_BT_AUDIO
+static uint8_t radio_audio(void)
+{
+	return board_radio_is_transmitting() ? BT_RADIO_TX :
+	       (dm32_amp_users() & DM32_AMP_RECEIVED) != 0u ? BT_RADIO_RX : BT_RADIO_IDLE;
+}
+
+// Received audio always reaches the module: only the radio's own speaker is switched
+static void route(uint8_t path, bool local)
+{
+	hrc_pin_write(PIN_BT_MIC, path == BT_ROUTE_TX);
+	dm32_amp_cut(path == BT_ROUTE_RX && !local);
+}
+#endif
+
 const bt_port_t bt_port = {
 #if CONFIG_BT01
 	.cmdset = &bt_cmd_at_et25,
@@ -139,5 +154,10 @@ const bt_port_t bt_port = {
 	.send = send,
 	.supply = supply,
 	.quiet = quiet,
+#if CONFIG_BT_AUDIO
+	.radio_audio = radio_audio,
+	.route = route,
+	.own_ptt_own_mic = true,
+#endif
 };
 #endif

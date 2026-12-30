@@ -16,6 +16,7 @@
 #define ET25_DISCARD_PAYLOAD 2u
 #define ET25_LOOKS 3u
 #define ET25_SPP_WAIT_MS 10000u	// the mic's SPP link follows its hands-free one within this (seen > 3 s)
+#define ET25_AUDIO_MS 3000	// the audio link asked for this long after the session began, and again if it isn't up
 #define ET25_CONN_Q_MS 2000u	// how often a link without an address is asked about again
 
 // Requests once the module is on: the radio searches and connects, the mic only answers (its classic link and SPP
@@ -37,6 +38,10 @@ static bt01_control_rx_t record;
 static uint8_t control[BT_LINE_KEEP];
 static uint32_t uart_ms, record_ms, conn_q_ms;
 static bool conn_q_asked;
+#if CONFIG_BT_AUDIO
+static uint8_t audio_want;	// BT_AUDIO_* the device layer wants: BT_AUDIO_LINK is all this module needs
+static uint32_t audio_ms;	// when AT+AUDIO last went out, or the session began
+#endif
 
 // ms went by since at. Signed: a byte read during a poll is stamped later than the poll's own time (now)
 static bool past(uint32_t now, uint32_t at, int32_t ms)
@@ -61,6 +66,7 @@ static void end_peer(bt_t *b)
 	b->data_uses = 0;
 	b->data_kind = HAL_BT_KIND_OTHER;
 	b->mic_session = false;
+	b->audio = false;
 	record = (bt01_control_rx_t){ 0 };
 	memset(b->data_addr, 0, sizeof(b->data_addr));
 	conn_q_asked = false;
@@ -148,6 +154,8 @@ static void line(bt_t *b)
 		}
 		conn_sent = false;
 		bt_reply(b, BT_R_ERR);
+	} else if (bt_named(s, "+AUDIO")) {
+		b->audio = s[7] == '1';
 	} else if (bt_named(s, "+SCAN")) {
 		bt_at_scan_line(b, s + 6);
 		bt_reply(b, BT_R_OK);	// a scan that finds devices answers with them, no OK
@@ -215,6 +223,9 @@ static void control_byte(bt_t *b, uint8_t c)
 		b->data_kind = HAL_BT_KIND_MIC;
 		b->data_link = true;
 		b->link_gen++;
+#if CONFIG_BT_AUDIO
+		audio_ms = uart_ms;
+#endif
 	}
 	// Discover the peer from its opening frame, but do not deliver any controls until it is approved.
 	if (b->data_link && (b->data_uses & HAL_BT_USE_PTT) != 0u &&
@@ -337,6 +348,21 @@ static bt_do_t tick(bt_session_t *s, bt_t *b, bool on, bool stored, uint32_t now
 	return idle;
 }
 
+#if CONFIG_BT_AUDIO
+// The audio link as wanted: open while the mic's session is up. The module's line in and out stay on by themselves
+// (SPKEN and MICEN read 1), so the link is the only switch
+static uint8_t audio_line(const bt_t *b, char *out)
+{
+	bool open = (audio_want & BT_AUDIO_LINK) != 0u;
+	uint32_t now = hal_millis();
+	if (open == b->audio || bt_addr_zero(classic) || !b->mic_session || !past(now, audio_ms, ET25_AUDIO_MS)) {
+		return 0;
+	}
+	audio_ms = now;
+	return bt_ctl_put(out, 0, open ? "AT+AUDIO=1" : "AT+AUDIO=0");
+}
+#endif
+
 static uint8_t request(bt_t *b, char *out, bool audio_only)
 {
 	char hex[13];
@@ -359,7 +385,16 @@ static uint8_t request(bt_t *b, char *out, bool audio_only)
 		k = bt_ctl_put(out, bt_ctl_put(out, 0, "AT+CONN="), hex);
 		conn_sent = true;
 		break;
-	default: return 0;
+	default:
+#if CONFIG_BT_AUDIO
+		k = audio_line(b, out);
+#else
+		k = 0;
+#endif
+		if (k == 0u) {
+			return 0;
+		}
+		break;
 	}
 	out[k++] = '\r';
 	out[k++] = '\n';
@@ -370,6 +405,9 @@ static bool ask(bt_t *b, uint8_t what, const hal_bt_peer_t *p, uint8_t v)
 {
 	(void)v;
 	switch (what) {
+#if CONFIG_BT_AUDIO
+	case BT_ASK_AUDIO: audio_want = v; return true;
+#endif
 	case BT_ASK_SEARCH: want |= ET25_DO_SCAN; return true;
 	case BT_ASK_CONNECT:
 		if (p == NULL || p->kind == HAL_BT_KIND_PTT || bt_addr_zero(p->addr)) {
@@ -412,6 +450,7 @@ static uint8_t data_head(bt_t *b, uint8_t to, uint16_t n, char *head)
 
 const bt_cmdset_t bt_cmd_at_et25 = {
 	.lacks = HAL_BT_CAP_LE | HAL_BT_CAP_NAME | HAL_BT_CAP_PIN | HAL_BT_CAP_LEVELS | HAL_BT_CAP_DATA,
+	.audio_held = true,
 	.mic_end = "\r\n",
 	.line_end = "\r\n",
 	.init = init,

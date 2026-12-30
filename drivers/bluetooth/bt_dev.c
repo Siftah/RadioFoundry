@@ -328,8 +328,9 @@ static void take_config(void)
 }
 
 #if CONFIG_BT_AUDIO
-// The hands-free path from what the radio's audio does and which linked device has a microphone or a speaker
-static void audio_tick(uint32_t now, bool on)
+// The hands-free path from what the radio's audio does and which linked device has a microphone or a speaker. ptt: a
+// linked device holds PTT. Off too (on false), so a path open when the module went is given back
+static void audio_tick(uint32_t now, bool on, bool ptt)
 {
 	bool mic = false, spk = false;
 	for (uint8_t i = 0; on && i < bt.links; i++) {
@@ -340,17 +341,30 @@ static void audio_tick(uint32_t now, bool on)
 		mic = mic || k->audio_in;
 		spk = spk || k->audio_out;
 	}
+	if (on && CS->audio_held && bt.data_link && (bt.data_uses & HAL_BT_USE_AUDIO) != 0u &&
+	    bt.data_kind < HAL_BT_KIND_COUNT) {
+		mic = mic || bt_kinds[bt.data_kind].audio_in;
+		spk = spk || bt_kinds[bt.data_kind].audio_out;
+	}
 	audio_out = spk;
 	uint8_t radio = port->radio_audio != NULL ? port->radio_audio() : BT_RADIO_IDLE;
 	if (radio != BT_RADIO_IDLE) {
 		audio_ms = now;
 	}
-	uint8_t want = bt_audio_want(radio, mic, spk, now - audio_ms);
+	static bool theirs;	// this transmission was keyed by a linked device
+	theirs = radio == BT_RADIO_TX && (theirs || ptt);
+	uint8_t want = bt_audio_want(radio, mic && (theirs || !port->own_ptt_own_mic), spk, now - audio_ms);
+	if (CS->audio_held && (mic || spk)) {
+		want |= BT_AUDIO_LINK;
+	}
 	(void)CS->ask(&bt, BT_ASK_AUDIO, NULL, want);	// one byte the request builder reads
 	uint8_t path = (want & BT_AUDIO_MIC) != 0u ? BT_ROUTE_TX : (want & BT_AUDIO_SPK) != 0u ? BT_ROUTE_RX : BT_ROUTE_NONE;
 	if (CS->audio_by_module) {
 		// The module opens its audio link itself: the path follows that link, not the radio's audio
 		path = !bt.audio || !(mic || spk) ? BT_ROUTE_NONE : radio == BT_RADIO_TX ? BT_ROUTE_TX : BT_ROUTE_RX;
+	}
+	if (CS->audio_held && !bt.audio) {
+		path = BT_ROUTE_NONE;	// not up: the radio's own microphone and speaker, never silence
 	}
 	if (path != routed) {
 		if (port->route != NULL) {
@@ -534,13 +548,13 @@ uint8_t bt_dev_poll(uint32_t now)
 		raw_at_due = false;	// in any state: bring-up asks a module that never got set up too
 	}
 #endif
+#if CONFIG_BT_AUDIO
+	audio_tick(now, on, (keys & BT_KEY_PTT) != 0u);
+#endif
 	if (!on) {
 		return 0;
 	}
 	take_config();
-#if CONFIG_BT_AUDIO
-	audio_tick(now, on);
-#endif
 	request(now, q);
 #if CONFIG_BT_HOSTLINK
 	stream_send(now);

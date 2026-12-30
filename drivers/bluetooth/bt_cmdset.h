@@ -197,6 +197,8 @@ typedef struct bt_cmdset {
 	uint8_t lacks;			// what the module can't do (HAL_BT_CAP_*): the device layer answers false
 	bool audio_by_module;		// the module opens its audio link itself: the route follows bt_t audio, not the
 					// radio's audio
+	bool audio_held;		// the command set keeps the audio link open while the data link's device has audio:
+					// no wait for it at each over. The route waits until it is up (bt_t audio)
 	const char *name_default;	// how the module's own name starts (the core names the module), NULL unknown
 	const char *line_end;		// what ends a typed bring-up line (hal_bt_t at) before it is framed
 	const char *reply_end;		// what follows a payload's bytes to BT_TO_REPLY, NULL nothing
