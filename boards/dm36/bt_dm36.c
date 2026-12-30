@@ -133,7 +133,7 @@ static bool send(const bt_part_t *parts, uint8_t count)
 static uint8_t radio_audio(void)
 {
 	return board_radio_is_transmitting() ? BT_RADIO_TX :
-	       (dm32_amp_users() & DM32_AMP_RECEIVED) != 0u ? BT_RADIO_RX : BT_RADIO_IDLE;
+	       dm32_receive_audio() ? BT_RADIO_RX : BT_RADIO_IDLE;
 }
 
 // Received audio always reaches the module: only the radio's own speaker is switched

@@ -366,16 +366,19 @@ static void audio_tick(uint32_t now, bool on, bool ptt)
 	if (CS->audio_held && !bt.audio) {
 		path = BT_ROUTE_NONE;	// not up: the radio's own microphone and speaker, never silence
 	}
-	if (path != routed) {
-		if (port->route != NULL) {
-			port->route(path, cfg.local_speaker);
-		}
+	static bool routed_local;
+	bool local = cfg.local_speaker;
+	if (port->route != NULL && (path != routed || (path == BT_ROUTE_RX && local != routed_local))) {
+		port->route(path, local);
+	}
+	routed_local = local;
 #if BT_SPKMIC
+	if (path != routed) {
 		lock();
 		bt_spkmic_audio(path);	// a speaker microphone's own speaker follows
 		unlock();
-#endif
 	}
+#endif
 	routed = path;
 }
 #endif

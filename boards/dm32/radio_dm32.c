@@ -162,7 +162,7 @@ static volatile uint16_t fm_top;	// an FM transmission's top level drive (hal_ra
 static pa_keyup_t ku;			// the transmission's DMR key-up, set before the RF task is armed
 static uint16_t last_rssi_raw, last_noise_raw;
 static bool pcm_on;		// a beep or DMR voice plays through the codec
-static bool rx_audio;		// the squelch is open (the radio's audio hook)
+static volatile bool rx_audio;	// the squelch is open (the radio's audio hook)
 #ifdef BOARD_VOLUME_HEADER
 static uint8_t vol_step = RADIO_VOLUME_DEFAULT;
 static bool vol_muted;
@@ -191,6 +191,11 @@ static volatile bool fm_af_ready;
 #define AMP_BCAST	0x04u	// the broadcast receiver (dm32_bcast_audio)
 #if CONFIG_BT_AUDIO
 static bool amp_cut;
+static volatile bool amp_cut_want;
+#ifdef BOARD_VOLUME_HEADER
+static volatile bool bt_receive_gain;	// the shared output is set for a Bluetooth-only reception
+static void bt_speaker_apply(void);
+#endif
 #else
 #define amp_cut false
 #endif
@@ -985,6 +990,9 @@ static bool tx_dtmf(char digit)
 
 static void status(radio_status_t *st)
 {
+#if CONFIG_BT_AUDIO && defined(BOARD_VOLUME_HEADER)
+	bt_speaker_apply();
+#endif
 	uint16_t r67 = fd6818_read(&fd, FD_REG_RSSI);
 	uint16_t r65 = fd6818_read(&fd, FD_REG_NOISE);
 	uint16_t r0c = fd6818_read(&fd, FD6818_REG_CSS_STATUS);
@@ -1063,11 +1071,30 @@ static void amp(uint8_t who, bool on)
 }
 
 #if CONFIG_BT_AUDIO
-void dm32_amp_cut(bool cut)
+static void amp_cut_set(bool cut)
 {
 	uint32_t s = hrc_irq_save();
 	amp_cut = cut;
 	hrc_pin_write(PIN_AMP_EN, amp_users != 0 && !amp_cut);
+	hrc_irq_restore(s);
+}
+
+bool dm32_receive_audio(void)
+{
+	return rx_audio || (amp_users & AMP_BCAST) != 0u;
+}
+
+void dm32_amp_cut(bool cut)
+{
+	uint32_t s = hrc_irq_save();
+	amp_cut_want = cut;
+#ifdef BOARD_VOLUME_HEADER
+	// The radio task restores the knob's gain before it unmutes the local speaker.
+	if (cut || !bt_receive_gain)
+#endif
+	{
+		amp_cut_set(cut);
+	}
 	hrc_irq_restore(s);
 }
 #endif
@@ -1100,7 +1127,29 @@ static void vol_apply(void)
 	if (mode != RADIO_MODE_FM) {
 		return;		// DMR: 0x48 is the level into the HR_C7000's demodulator, the mode table's (DMR voice uses the line out)
 	}
-	fd6818_write(&fd, 0x48, board_volume_fm(vol_step, aprs_listen));
+	unsigned step = vol_step;
+#if CONFIG_BT_AUDIO
+	if (bt_receive_gain && !aprs_listen) {
+		step = RADIO_VOLUME_MAX;
+	}
+#endif
+	fd6818_write(&fd, 0x48, board_volume_fm(step, aprs_listen));
+}
+
+static void dac_volume_apply(void)
+{
+	unsigned step = vol_step;
+#if CONFIG_BT_AUDIO
+	if (bt_receive_gain) {
+		step = RADIO_VOLUME_MAX;
+	}
+#endif
+	uint8_t code = hrc7000_dac_code(hrc7000_volume_db(step, RADIO_VOLUME_DEFAULT, RADIO_VOLUME_MAX, 12));
+	if (fd.bus != NULL) {
+		hrc7000_set_dac_gain(&modem, code);
+	} else {
+		modem.dac_gain = code;	// before init(): its codec set-up writes the kept gain
+	}
 }
 
 static void volume(uint8_t percent)
@@ -1111,21 +1160,38 @@ static void volume(uint8_t percent)
 	}
 	vol_muted = step == 0;
 	vol_step = (uint8_t)step;
-	uint8_t code = hrc7000_dac_code(hrc7000_volume_db(step, RADIO_VOLUME_DEFAULT, RADIO_VOLUME_MAX, 12));
-	if (fd.bus != NULL) {
-		hrc7000_set_dac_gain(&modem, code);
-	} else {
-		modem.dac_gain = code;	// before init(): its codec set-up writes the kept gain
-	}
+	dac_volume_apply();
 	vol_apply();
 	audio(rx_audio);	// step 0 and back: the amplifier
 }
 
 #endif
 
+#if CONFIG_BT_AUDIO && defined(BOARD_VOLUME_HEADER)
+static void bt_speaker_apply(void)
+{
+	uint32_t s = hrc_irq_save();
+	bool cut = amp_cut_want;
+	bool gain = cut && rx_audio && !transmitting;
+	if (gain != bt_receive_gain) {
+		// Keep the amplifier muted across both gain writes.
+		bt_receive_gain = gain;
+		dac_volume_apply();
+		vol_apply();
+		amp_cut_set(cut);
+	}
+	hrc_irq_restore(s);
+}
+#endif
+
 static void audio(bool on)
 {
 	rx_audio = on;
+#if CONFIG_BT_AUDIO && defined(BOARD_VOLUME_HEADER)
+	if (!on) {
+		bt_speaker_apply();	// restore the knob before switching to another audio source
+	}
+#endif
 	rx_gate();
 #ifdef BOARD_VOLUME_HEADER
 	on = on && !vol_muted;

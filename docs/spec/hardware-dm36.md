@@ -66,6 +66,9 @@ meter picked up BT01 speech in both windows with PTC18 high and returned to back
 
 Received audio reaches the module without a pin switch. The radio signals the BT01 to turn its speaker on during
 reception. The **Radio speaker too** setting controls whether the DM-36's speaker also plays.
+With that setting off, channel reception uses a fixed full-level feed to the ET25, even with the radio's
+volume at zero. The BT01 controls its own listening volume. With both speakers enabled, they share the radio's
+receive gain. APRS keeps its FM demodulator gain curve.
 
 ## 7. Display
 

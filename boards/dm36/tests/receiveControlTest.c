@@ -17,7 +17,7 @@ static uint32_t dac, dac_c;
 #define DAC_DATA_C dac_c
 #include "../../dm32/radio_dm32.c"
 
-static uint16_t af, adc, bandwidth;
+static uint16_t af, adc, bandwidth, fm_volume;
 static uint32_t regs[C7_RF_MODE / 4u + 1u];
 static bool end_beep, amplifier, detecting;
 static uint8_t section;	// what fd6818_detect finds
@@ -51,6 +51,9 @@ void fd6818_write(fd6818_t *dev, uint8_t reg, uint16_t val)
 		return;
 	}
 	assert(reg == 0x48 || (rf_b && (reg == FD_REG_CSS_A || reg == FD_REG_CSS_B)));
+	if (reg == 0x48) {
+		fm_volume = val;
+	}
 }
 uint8_t fd6818_detect(fd6818_t *dev, rfbus_t *b, const fd6818_variant_t *const *v, uint8_t n, uint32_t hz, uint32_t ms)
 {
@@ -64,6 +67,9 @@ void fd6818_rx_sleep(fd6818_t *dev, bool sleep, fd6818_mode_t m) {}
 void hrc7000_fm_idle(hrc7000_t *d) {}
 void hrc7000_dmr_enter(hrc7000_t *d, uint32_t bias, uint8_t gain) {}
 void hrc7000_audio_bits(hrc7000_t *d, uint32_t set, uint32_t clear) {}
+void hrc7000_set_dac_gain(hrc7000_t *d, uint8_t code) { d->dac_gain = code; }
+uint8_t hrc7000_dac_code(int db) { return (uint8_t)db; }
+int hrc7000_volume_db(unsigned step, unsigned def_step, unsigned steps, int top_db) { return (int)step; }
 void hrc_audio_pcm_ring(hrc7000_t *d, bool on) {}
 void hrc_pin_write(uint8_t pin, bool level) { if (pin == PIN_AMP_EN) amplifier = level; }
 void hrc_dac_b_power(bool on) {}
@@ -229,11 +235,39 @@ static void test_volume_knob(void)
 	}
 }
 
+static void test_bluetooth_receive_volume(void)
+{
+	volume(0);
+	audio(true);
+	assert(dm32_receive_audio() && !amplifier);
+	assert(fm_volume == board_volume_fm(0, false));
+
+	dm32_amp_cut(true);
+	bt_speaker_apply();
+	assert(fm_volume == board_volume_fm(RADIO_VOLUME_MAX, false));
+	assert(modem.dac_gain == RADIO_VOLUME_MAX);
+	volume(25);
+	assert(!amplifier && fm_volume == board_volume_fm(RADIO_VOLUME_MAX, false));
+
+	aprs_listen_route(true);
+	assert(fm_volume == board_volume_fm(RADIO_VOLUME_MAX / 4u, true));
+	aprs_listen_route(false);
+
+	dm32_amp_cut(false);
+	assert(!amplifier);	// keep it off until the knob's gain is restored
+	bt_speaker_apply();
+	assert(amplifier && fm_volume == board_volume_fm(RADIO_VOLUME_MAX / 4u, false));
+	assert(modem.dac_gain == RADIO_VOLUME_MAX / 4u);
+	audio(false);
+	assert(!dm32_receive_audio() && !amplifier);
+}
+
 int main(void)
 {
 	test_mode_change();
 	test_aprs_receive_mute();
 	test_volume_knob();
+	test_bluetooth_receive_volume();
 	test_receive_filter();
 	test_rf_section();
 	puts("receiveControlTest: mode change, APRS receive mute, volume knob, receive filter and RF section passed");
