@@ -45,7 +45,10 @@ static uint8_t routed;		// BT_ROUTE_*
 static uint8_t radio_audio(void) { return radio; }
 static void route(uint8_t path, bool local) { (void)local; routed = path; }
 
+static const uint8_t mic_gains[HAL_BT_GAIN_LEVELS] = { 1, 2, 3, 6, 12 };
+
 const bt_port_t bt_port = {
+	.mic_gains = mic_gains,
 	.radio_audio = radio_audio,
 	.route = route,
 	.own_ptt_own_mic = true,
@@ -101,6 +104,8 @@ static uint8_t poll(uint32_t t)
 // The module can acknowledge the scan, return devices, reject it, or stay silent.
 enum { SETUP_OK, SETUP_FOUND, SETUP_REJECTED, SETUP_SILENT };
 
+static const char *level = "AT+MICGAIN=3\r\n";	// what the stored setting asks for: 3 the default
+
 static void start_session(uint32_t t, int answer)
 {
 	assert(poll(t) == 0 && powered);
@@ -126,6 +131,10 @@ static void start_session(uint32_t t, int answer)
 	assert(sent_n == strlen("AT+CONN?\r\n") && sent_is("AT+CONN?\r\n"));
 	text("+CONN:000000000000,AG\r\n+CONN:000000000000,PTTKEYDEVICE\r\n");
 	text("+CONN:000000000000,HOSTDEVICE\r\n+CONN:000000000000,SPP\r\n");
+	// Then the microphone level, at every start of the module
+	assert(poll(t + (answer == SETUP_SILENT ? 1301u : 505u)) == 0);
+	assert(sent_is(level));
+	text("OK\r\n");
 	sent_n = 0;
 }
 
@@ -219,7 +228,8 @@ int main(void)
 	payload(ptt, sizeof(ptt));
 	assert((poll(3505) & BT_KEY_PTT) != 0);
 	quiet = false;
-	hal_bt_config_t cfg = { .on = false };
+	hal_bt_config_t cfg = { .on = false, .mic_gain = HAL_BT_GAIN_LEVELS - 1u };
+	level = "AT+MICGAIN=12\r\n";
 	bt_dev_hal.config(&cfg);
 	cfg.on = true;
 	bt_dev_hal.config(&cfg);	// physical power-down is deferred while audio is live
@@ -344,6 +354,7 @@ int main(void)
 	bt_dev_hal.config(&disabled);
 	assert(poll(4500) == 0 && !powered);
 	bt_dev_hal.config(&enabled);
+	level = "AT+MICGAIN=1\r\n";	// its mic_gain is the lowest
 	start_session(5000, SETUP_OK);
 	assert(poll(16000) == 0 && sent_n == 0);
 	text("+CONN:DD13B2101B00,AG\r\n");

@@ -22,7 +22,7 @@
 // Requests once the module is on: the radio searches and connects, the mic only answers (its classic link and SPP
 // come up together). Asked and taken under the device layer's lock, so plain bits do (no 16-bit atomics on every
 // core)
-enum { ET25_DO_DISC = 1u, ET25_DO_SCAN = 2u, ET25_DO_CONN = 4u, ET25_DO_CONN_Q = 8u };
+enum { ET25_DO_DISC = 1u, ET25_DO_SCAN = 2u, ET25_DO_CONN = 4u, ET25_DO_CONN_Q = 8u, ET25_DO_MICGAIN = 16u };
 
 static bool fault;
 static bool closing;
@@ -34,6 +34,7 @@ static bool probed;	// asked AT+VER? since power-on: the menu offers Bluetooth o
 static uint8_t looks;	// starts to ask it with Bluetooth off (a UART fault starts again, ET25_LOOKS at most)
 static uint8_t want;
 static uint8_t conn_addr[6];
+static uint8_t mic_level;	// AT+MICGAIN: what the module sends on to the radio of the linked microphone
 static bt01_control_rx_t record;
 static uint8_t control[BT_LINE_KEEP];
 static uint32_t uart_ms, record_ms, conn_q_ms;
@@ -380,6 +381,7 @@ static uint8_t request(bt_t *b, char *out, bool audio_only)
 		k = bt_ctl_put(out, 0, "AT+SCAN=1");
 		break;
 	case ET25_DO_CONN_Q: k = bt_ctl_put(out, 0, "AT+CONN?"); break;
+	case ET25_DO_MICGAIN: k = bt_ctl_num(out, bt_ctl_put(out, 0, "AT+MICGAIN="), mic_level); break;
 	case ET25_DO_CONN:
 		bt_addr_text(conn_addr, hex);
 		k = bt_ctl_put(out, bt_ctl_put(out, 0, "AT+CONN="), hex);
@@ -403,8 +405,11 @@ static uint8_t request(bt_t *b, char *out, bool audio_only)
 
 static bool ask(bt_t *b, uint8_t what, const hal_bt_peer_t *p, uint8_t v)
 {
-	(void)v;
 	switch (what) {
+	case BT_ASK_MIC_LEVEL:
+		mic_level = v;
+		want |= ET25_DO_MICGAIN;
+		return true;
 #if CONFIG_BT_AUDIO
 	case BT_ASK_AUDIO: audio_want = v; return true;
 #endif
@@ -449,7 +454,7 @@ static uint8_t data_head(bt_t *b, uint8_t to, uint16_t n, char *head)
 }
 
 const bt_cmdset_t bt_cmd_at_et25 = {
-	.lacks = HAL_BT_CAP_LE | HAL_BT_CAP_NAME | HAL_BT_CAP_PIN | HAL_BT_CAP_LEVELS | HAL_BT_CAP_DATA,
+	.lacks = HAL_BT_CAP_LE | HAL_BT_CAP_NAME | HAL_BT_CAP_PIN | HAL_BT_CAP_SPK_LEVEL | HAL_BT_CAP_DATA,
 	.audio_held = true,
 	.mic_end = "\r\n",
 	.line_end = "\r\n",

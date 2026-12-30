@@ -108,7 +108,7 @@ static const char *why_not(uint16_t row)
 	static const uint8_t needs[R_COUNT] = {
 		[R_PAIR_PTT] = HAL_BT_CAP_LE, [R_NAME] = HAL_BT_CAP_NAME, [R_PIN] = HAL_BT_CAP_PIN,
 #if CONFIG_BT_AUDIO
-		[R_MIC] = HAL_BT_CAP_LEVELS, [R_SPK] = HAL_BT_CAP_LEVELS,
+		[R_MIC] = HAL_BT_CAP_MIC_LEVEL, [R_SPK] = HAL_BT_CAP_SPK_LEVEL,
 #endif
 #if CONFIG_BT_HOSTLINK
 		[R_HOST] = HAL_BT_CAP_DATA,

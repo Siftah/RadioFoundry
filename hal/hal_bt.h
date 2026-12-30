@@ -59,9 +59,10 @@ typedef struct {
 #define HAL_BT_CAP_LE		0x01u	// a Low Energy PTT button (Pair a PTT button)
 #define HAL_BT_CAP_NAME		0x02u	// the radio's Bluetooth name set
 #define HAL_BT_CAP_PIN		0x04u	// the pairing PIN set
-#define HAL_BT_CAP_LEVELS	0x08u	// the hands-free microphone and speaker levels
+#define HAL_BT_CAP_MIC_LEVEL	0x08u	// the hands-free microphone level
 #define HAL_BT_CAP_DATA		0x10u	// a serial data link: the host link (CONFIG_BT_HOSTLINK)
 #define HAL_BT_CAP_CONNECTIONS	0x20u	// this firmware can connect devices (a version probe alone cannot)
+#define HAL_BT_CAP_SPK_LEVEL	0x40u	// the hands-free speaker level
 
 // Which list hal_bt_t.peers reads
 enum { HAL_BT_FOUND, HAL_BT_LINKED };

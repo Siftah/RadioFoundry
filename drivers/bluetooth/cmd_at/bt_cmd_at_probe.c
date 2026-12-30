@@ -128,8 +128,8 @@ static bool ask(bt_t *b, uint8_t what, const hal_bt_peer_t *p, uint8_t v)
 }
 
 const bt_cmdset_t bt_cmdset_at_probe = {
-	.lacks = HAL_BT_CAP_LE | HAL_BT_CAP_NAME | HAL_BT_CAP_PIN | HAL_BT_CAP_LEVELS | HAL_BT_CAP_DATA |
-		 HAL_BT_CAP_CONNECTIONS,
+	.lacks = HAL_BT_CAP_LE | HAL_BT_CAP_NAME | HAL_BT_CAP_PIN | HAL_BT_CAP_MIC_LEVEL |
+		 HAL_BT_CAP_SPK_LEVEL | HAL_BT_CAP_DATA | HAL_BT_CAP_CONNECTIONS,
 	.line_end = "\r\n",
 	.init = init,
 	.byte = byte,

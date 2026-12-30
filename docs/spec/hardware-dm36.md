@@ -70,6 +70,11 @@ With that setting off, channel reception uses a fixed full-level feed to the ET2
 volume at zero. The BT01 controls its own listening volume. With both speakers enabled, they share the radio's
 receive gain. APRS keeps its FM demodulator gain curve.
 
+`AT+MICGAIN` on the ET25 sets how loud the Bluetooth microphone is transmitted. It reads 24 on the module as
+delivered, which distorts speech and picks up a nearby receiver's speaker. In listening tests against the radio's own
+microphone, 3 came closest, so **Headset mic level** sends 1, 2, 3, 6 or 12, with 3 as the default. The level goes out
+at each start of the module.
+
 ## 7. Display
 
 The shared ST7789-class display driver drives the 240 × 320 panel over the i8080 bus. Verify the visible edges and backlight on the handset. [Panel reset and initialization](display-st7789.md#reset-and-initialization)
