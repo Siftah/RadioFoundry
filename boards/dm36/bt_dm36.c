@@ -19,6 +19,7 @@
 
 static bool powered;
 #if !CONFIG_BT01
+static bool query_sent;
 static uint32_t power_ms;
 #endif
 static hrc_link_uart_stats_t uart_stats;
@@ -41,6 +42,7 @@ static bool supply(bool on)
 		hrc_pin_out(PIN_BT_ENABLE, true);
 #if !CONFIG_BT01
 		power_ms = hal_millis();
+		query_sent = false;
 #endif
 	} else {
 		hrc_pin_out(PIN_BT_ENABLE, false);
@@ -73,10 +75,17 @@ static void service(void)
 	bt_dev_task_lock();
 	hrc_link_uart_stats(&stats);
 	size_t n = hrc_link_uart_read(bytes, sizeof(bytes));
-	bool fault = stats.line_errors != uart_stats.line_errors || stats.overruns != uart_stats.overruns;
+#if CONFIG_BT01
+	bool ready = true;
+#else
+	// Enabling the module can cause a framing error before its TX pin settles. Only faults after the query
+	// may have damaged the version reply.
+	bool ready = query_sent;
+#endif
+	bool fault = ready && (stats.line_errors != uart_stats.line_errors || stats.overruns != uart_stats.overruns);
 	if (fault) {
 		bt_dev_error();
-	} else {
+	} else if (ready) {
 		for (size_t i = 0; i < n; i++) {
 			bt_dev_byte(bytes[i]);
 		}
@@ -102,6 +111,7 @@ static bool send(const bt_part_t *parts, uint8_t count)
 	while (hrc_link_uart_read(stale, sizeof(stale)) == sizeof(stale)) {
 	}
 	hrc_uart_rx_clear(UART3_BASE);
+	hrc_link_uart_stats(&uart_stats);
 	bt_dev_task_unlock();
 #endif
 	for (uint8_t i = 0; i < count; i++) {
@@ -113,6 +123,9 @@ static bool send(const bt_part_t *parts, uint8_t count)
 			return false;
 		}
 	}
+#if !CONFIG_BT01
+	query_sent = true;
+#endif
 	return true;
 }
 
