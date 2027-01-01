@@ -354,7 +354,7 @@ int main(void)
 	bt_dev_hal.config(&disabled);
 	assert(poll(4500) == 0 && !powered);
 	bt_dev_hal.config(&enabled);
-	level = "AT+MICGAIN=1\r\n";	// its mic_gain is the lowest
+	level = "AT+MICGAIN=3\r\n";	// its mic_gain is the lowest
 	start_session(5000, SETUP_OK);
 	assert(poll(16000) == 0 && sent_n == 0);
 	text("+CONN:DD13B2101B00,AG\r\n");
