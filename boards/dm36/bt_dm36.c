@@ -145,9 +145,9 @@ static void route(uint8_t path, bool local)
 #endif
 
 #if CONFIG_BT01 && CONFIG_BT_AUDIO
-// The module's own default, 24, is far too hot: a BT01's voice is distorted and picks up a nearby receiver's speaker.
-// 3 is about as loud as the radio's own microphone
-static const uint8_t mic_gains[HAL_BT_GAIN_LEVELS] = { 1, 2, 3, 6, 12 };
+// A BT01's voice reaches the transmitter from 6 up, and at 3 not at all. The module's own default, 24, is loud and picks
+// up a nearby receiver's speaker (hardware-dm36.md 6.2)
+static const uint8_t mic_gains[HAL_BT_GAIN_LEVELS] = { 3, 6, 9, 12, 24 };
 #endif
 
 const bt_port_t bt_port = {

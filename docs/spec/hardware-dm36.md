@@ -71,8 +71,10 @@ volume at zero. The BT01 controls its own listening volume. With both speakers e
 receive gain. APRS keeps its FM demodulator gain curve.
 
 `AT+MICGAIN` on the ET25 sets how loud the Bluetooth microphone is transmitted. It reads 24 on the module as
-delivered, which distorts speech and picks up a nearby receiver's speaker. In listening tests against the radio's own
-microphone, 3 came closest, so **Headset mic level** sends 1, 2, 3, 6 or 12, with 3 as the default. The level goes out
+delivered, which is loud and picks up a nearby receiver's speaker. In one transmission with a BT01, stepped through the
+levels, the transmitter's audio meter (background about 100) peaked at 112 at level 3, 546 at 6, 483 at 12 and 702 at
+24. By ear 3 was silent and between 6 and 12 was best. The step between 3 and 6 isn't explained; an earlier listening
+test had found 3 loud enough. **Headset mic level** sends 3, 6, 9, 12 or 24, with 9 as the default. The level goes out
 at each start of the module.
 
 ## 7. Display

@@ -45,7 +45,7 @@ static uint8_t routed;		// BT_ROUTE_*
 static uint8_t radio_audio(void) { return radio; }
 static void route(uint8_t path, bool local) { (void)local; routed = path; }
 
-static const uint8_t mic_gains[HAL_BT_GAIN_LEVELS] = { 1, 2, 3, 6, 12 };
+static const uint8_t mic_gains[HAL_BT_GAIN_LEVELS] = { 3, 6, 9, 12, 24 };
 
 const bt_port_t bt_port = {
 	.mic_gains = mic_gains,
@@ -104,7 +104,7 @@ static uint8_t poll(uint32_t t)
 // The module can acknowledge the scan, return devices, reject it, or stay silent.
 enum { SETUP_OK, SETUP_FOUND, SETUP_REJECTED, SETUP_SILENT };
 
-static const char *level = "AT+MICGAIN=3\r\n";	// what the stored setting asks for: 3 the default
+static const char *level = "AT+MICGAIN=9\r\n";	// what the stored setting asks for: 9 the default
 
 static void start_session(uint32_t t, int answer)
 {
@@ -229,7 +229,7 @@ int main(void)
 	assert((poll(3505) & BT_KEY_PTT) != 0);
 	quiet = false;
 	hal_bt_config_t cfg = { .on = false, .mic_gain = HAL_BT_GAIN_LEVELS - 1u };
-	level = "AT+MICGAIN=12\r\n";
+	level = "AT+MICGAIN=24\r\n";
 	bt_dev_hal.config(&cfg);
 	cfg.on = true;
 	bt_dev_hal.config(&cfg);	// physical power-down is deferred while audio is live
